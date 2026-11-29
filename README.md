@@ -45,7 +45,7 @@ whether a link is safe or a trap.
 
 ```bash
 pkg install python
-git clone https://github.com/<your-username>/veritron.git
+git clone https://github.com/ahsanofficialXD/veritron.git
 cd veritron
 python veritron.py
 ```
