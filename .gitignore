@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+openphish_feed.txt
+veritron_report_*.txt
+veritron_bulk_report.txt
