@@ -54,19 +54,19 @@ bKash and GCash.
 Running live in Pydroid 3 on Android — the real tool, the real results.
 
 <p align="center">
-  <img src="screenshots/01-menu.jpg" width="540" alt="Veritron main menu in Pydroid 3">
+  <img src="01-menu.jpg" width="540" alt="Veritron main menu in Pydroid 3">
 </p>
 
 <p align="center"><i>The main menu — check a link, expand a short link, bulk check, learn, or view saved reports.</i></p>
 
 <p align="center">
-  <img src="screenshots/02-phishing-check.jpg" width="540" alt="Veritron catching a phishing link">
+  <img src="02-phishing-check.jpg" width="540" alt="Veritron catching a phishing link">
 </p>
 
 <p align="center"><i>A real phishing link caught red-handed — <b>40/100, DANGEROUS</b>. The tool spotted the short random subdomain, the random code in the link, no website history, and the redirect to a casino site.</i></p>
 
 <p align="center">
-  <img src="screenshots/03-saved-reports.jpg" width="540" alt="Veritron saved reports viewer">
+  <img src="03-saved-reports.jpg" width="540" alt="Veritron saved reports viewer">
 </p>
 
 <p align="center"><i>Saved reports, listed by website name + date — open any of them again from inside the tool.</i></p>
