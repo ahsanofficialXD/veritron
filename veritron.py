@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "2.1"
+VERSION = "3.0"
 
 G = "\033[92m"
 R = "\033[91m"
@@ -34,25 +34,107 @@ RISKY_TLDS = {
 }
 
 KNOWN_BRANDS = {
+    # --- Global: search, social, video, messaging ---
+    "google": "google.com",
+    "gmail": "gmail.com",
+    "youtube": "youtube.com",
+    "facebook": "facebook.com",
+    "meta": "meta.com",
+    "instagram": "instagram.com",
+    "whatsapp": "whatsapp.com",
+    "telegram": "telegram.org",
+    "twitter": "twitter.com",
+    "linkedin": "linkedin.com",
+    "reddit": "reddit.com",
+    "discord": "discord.com",
+    "tiktok": "tiktok.com",
+    "snapchat": "snapchat.com",
+    "pinterest": "pinterest.com",
+    "netflix": "netflix.com",
+    "spotify": "spotify.com",
+    # --- Global: shopping & services ---
+    "amazon": "amazon.com",
+    "ebay": "ebay.com",
+    "aliexpress": "aliexpress.com",
+    "shopee": "shopee.com",
+    "lazada": "lazada.com",
+    "walmart": "walmart.com",
+    "ikea": "ikea.com",
+    "airbnb": "airbnb.com",
+    "booking": "booking.com",
+    "uber": "uber.com",
+    "steam": "steampowered.com",
+    "roblox": "roblox.com",
+    # --- Global: tech ---
+    "apple": "apple.com",
+    "icloud": "icloud.com",
+    "microsoft": "microsoft.com",
+    "outlook": "outlook.com",
+    "adobe": "adobe.com",
+    "dropbox": "dropbox.com",
+    "zoom": "zoom.us",
+    "samsung": "samsung.com",
+    # --- Global: payments & banks ---
+    "paypal": "paypal.com",
+    "venmo": "venmo.com",
+    "cashapp": "cash.app",
+    "zelle": "zellepay.com",
+    "wise": "wise.com",
+    "revolut": "revolut.com",
+    "stripe": "stripe.com",
+    "skrill": "skrill.com",
+    "westernunion": "westernunion.com",
+    "moneygram": "moneygram.com",
+    "visa": "visa.com",
+    "mastercard": "mastercard.com",
+    "chase": "chase.com",
+    "hsbc": "hsbc.com",
+    # --- Global: crypto ---
+    "binance": "binance.com",
+    "coinbase": "coinbase.com",
+    "kraken": "kraken.com",
+    "ledger": "ledger.com",
+    "opensea": "opensea.io",
+    # --- Global: delivery ---
+    "dhl": "dhl.com",
+    "fedex": "fedex.com",
+    "ups": "ups.com",
+    # --- Bangladesh ---
     "bkash": "bkash.com",
     "nagad": "nagad.com.bd",
     "rocket": "dutchbanglabank.com",
-    "google": "google.com",
-    "facebook": "facebook.com",
-    "youtube": "youtube.com",
     "daraz": "daraz.com.bd",
-    "amazon": "amazon.com",
-    "apple": "apple.com",
-    "microsoft": "microsoft.com",
-    "paypal": "paypal.com",
-    "binance": "binance.com",
-    "gmail": "gmail.com",
-    "whatsapp": "whatsapp.com",
-    "instagram": "instagram.com",
-    "netflix": "netflix.com",
     "grameenphone": "grameenphone.com",
     "robi": "robi.com.bd",
     "banglalink": "banglalink.net",
+    # --- Regional: popular brands in other countries ---
+    "flipkart": "flipkart.com",
+    "paytm": "paytm.com",
+    "phonepe": "phonepe.com",
+    "gcash": "gcash.com",
+    "maya": "maya.ph",
+    "mercadolibre": "mercadolibre.com",
+    "jumia": "jumia.com",
+    "tokopedia": "tokopedia.com",
+    "easypaisa": "easypaisa.com.pk",
+    "jazzcash": "jazzcash.com.pk",
+    "mpesa": "mpesa.com",
+    "line": "line.me",
+    "kakao": "kakao.com",
+    "yandex": "yandex.com",
+    "ozon": "ozon.ru",
+    "wildberries": "wildberries.ru",
+    "payu": "payu.com",
+}
+
+# Real domains owned by the brands above (CDNs, sister sites).
+# Brand checks are skipped for these so legit sites are not flagged.
+OFFICIAL_EXTRA = {
+    "amazonaws.com", "googleapis.com", "gstatic.com",
+    "googleusercontent.com", "fbcdn.net", "fb.com",
+    "messenger.com", "microsoftonline.com", "live.com",
+    "office.com", "sharepoint.com", "windows.net",
+    "azure.com", "steamcommunity.com", "discordapp.com",
 }
 
 PHISH_WORDS = [
@@ -119,14 +201,14 @@ def pause():
 
 def banner():
     print(C + B + BANNER + D)
-    print(C + "              made by srabon" + D)
+    print(C + "              made by 4HS4N" + D)
     print(C + "          Veritron  v" + VERSION + "  |  Detect fake websites" + D)
     print(W + "  " + "=" * 52 + D)
 
 
 def http_get(url, timeout=12, headers=None):
     req = urllib.request.Request(url, headers=headers or {
-        "User-Agent": "Veritron/2.0",
+        "User-Agent": "Veritron/3.0",
         "Accept": "application/json, text/html",
     })
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -239,6 +321,40 @@ FEED_FILE = "openphish_feed.txt"
 FEED_URL = "https://openphish.com/feed.txt"
 FEED_MAX_AGE = 6 * 3600
 
+URLHAUS_KEY_FILE = "urlhaus_key.txt"
+URLHAUS_API = "https://urlhaus.abuse.ch/api/"
+
+
+def urlhaus_check(url):
+    # Since Oct 2026 URLhaus needs a free Auth-Key (get one at
+    # https://auth.abuse.ch and save it in urlhaus_key.txt).
+    # Without the key this check is skipped — OpenPhish still runs.
+    if not os.path.exists(URLHAUS_KEY_FILE):
+        return "no_key"
+    try:
+        with open(URLHAUS_KEY_FILE, encoding="utf-8") as f:
+            key = f.read().strip()
+    except Exception:
+        return None
+    if not key:
+        return "no_key"
+    try:
+        body = urllib.parse.urlencode({"url": url}).encode()
+        req = urllib.request.Request(URLHAUS_API, data=body, headers={
+            "Auth-Key": key,
+            "User-Agent": "Veritron/3.0",
+        })
+        with urllib.request.urlopen(req, timeout=15) as r:
+            res = json.loads(r.read())
+        status = res.get("query_status")
+        if status == "ok":
+            return "phishing"
+        if status == "no_results":
+            return "clean"
+        return None
+    except Exception:
+        return None
+
 
 def threat_check(url):
     import time
@@ -348,6 +464,10 @@ def page_scan(url):
                                html_text, re.IGNORECASE))
     lower = html_text.lower()
     hits = [w for w in PHISH_WORDS if w in lower]
+    wallet_words = ["connect wallet", "seed phrase", "recovery phrase",
+                    "enter your mnemonic", "import wallet",
+                    "enter your private key", "verify your wallet"]
+    wallet_trap = any(w in lower for w in wallet_words)
     ext_links = len(re.findall(r'href\s*=\s*["\']https?://', html_text))
     tech = []
     server = headers.get("Server", "")
@@ -366,6 +486,7 @@ def page_scan(url):
     return {
         "title": (title.group(1).strip()[:80] if title else None),
         "has_login": has_login, "phish_words": hits,
+        "wallet_trap": wallet_trap,
         "ext_links": ext_links, "tech": tech,
         "redirected_other": redirected_other,
         "final_url": final_url, "chain": chain,
@@ -378,7 +499,7 @@ def expand_link(url):
     for _ in range(5):
         try:
             req = urllib.request.Request(current, method="HEAD",
-                                         headers={"User-Agent": "Veritron/2.0"})
+                                         headers={"User-Agent": "Veritron/3.0"})
             opener = urllib.request.build_opener(NoRedirectHandler())
             opener.open(req, timeout=10)
             break
@@ -401,6 +522,19 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 def is_ip(host):
     return re.match(r"^\d{1,3}(\.\d{1,3}){3}$", host) is not None
+
+
+def _levenshtein(a, b):
+    if len(a) < len(b):
+        a, b = b, a
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
+                           prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
 
 
 def check_site(raw, interactive=True):
@@ -467,12 +601,57 @@ def check_site(raw, interactive=True):
                 score -= 10
                 break
 
-    for brand, official in KNOWN_BRANDS.items():
-        if brand in domain and domain != official and not domain.endswith("." + official):
-            say("[-] Contains '%s', but it is NOT the official domain (%s)!" % (brand, official), R)
-            notes.append("The real %s address is: %s" % (brand, official))
-            score -= 25
-            break
+    apex = apex_domain(domain)
+    if apex not in OFFICIAL_EXTRA:
+        labels = domain.split(".")
+        for brand, official in KNOWN_BRANDS.items():
+            if domain == official or domain.endswith("." + official):
+                continue
+            hit = False
+            for lab in labels:
+                if lab == brand:
+                    hit = True
+                    break
+                if lab.startswith(brand):
+                    rest = lab[len(brand):]
+                    if rest and rest[0] in "-_.":
+                        hit = True
+                        break
+                    if rest and rest[0].isdigit():
+                        hit = True
+                        break
+            if not hit and len(brand) >= 5 and brand in domain:
+                hit = True
+            if hit:
+                say("[-] Contains '%s', but it is NOT the official domain (%s)!" % (brand, official), R)
+                notes.append("The real %s address is: %s" % (brand, official))
+                score -= 25
+                break
+
+    # Typosquat check: a domain that is one small change away from a
+    # famous brand (paypa1, arnazon, goggle) but is not the real one.
+    # Edit distance of 2 or less, same first letter, similar length.
+    if apex not in OFFICIAL_EXTRA:
+        base = apex.rsplit(".", 1)[0] if "." in apex else apex
+        nosep = base.replace("-", "").replace("_", "")
+        for brand, official in KNOWN_BRANDS.items():
+            if len(brand) < 4:
+                continue
+            if domain == official or domain.endswith("." + official):
+                continue
+            if brand in domain:
+                continue
+            if not base or base[0] != brand[0]:
+                continue
+            if abs(len(base) - len(brand)) > 1:
+                continue
+            dist = min(_levenshtein(base, brand),
+                       _levenshtein(nosep, brand))
+            if dist <= 2:
+                say("[-] This domain looks like a misspelling of '%s' (real: %s)!" % (brand, official), R)
+                notes.append("Check the spelling carefully — %s is the real address." % official)
+                score -= 25
+                break
 
     section("Domain registration (WHOIS)")
     rdap = rdap_info(domain)
@@ -492,9 +671,13 @@ def check_site(raw, interactive=True):
                 say("[-] Domain is only %d days old — very suspicious!" % age_days, R)
                 notes.append("Do not make payments on a domain less than a month old.")
                 score -= 30
-            elif age_days < 180:
+            elif age_days < 90:
                 say("[-] Domain is only %d days old — be careful!" % age_days, R)
-                score -= 15
+                notes.append("Most phishing sites are only a few weeks old.")
+                score -= 20
+            elif age_days < 180:
+                say("[i] Domain is less than 6 months old — fairly new.", C)
+                score -= 10
             elif age_days < 365:
                 say("[i] Domain is less than a year old — fairly new.", C)
                 score -= 5
@@ -558,15 +741,26 @@ def check_site(raw, interactive=True):
     else:
         say("[+] Latest saved copy: " + wb, G)
 
-    section("Threat database")
+    section("Threat databases")
     threat = threat_check(full_url)
     if threat is None:
-        say("[?] Threat database could not be checked.", Y)
+        say("[?] OpenPhish database could not be checked.", Y)
     elif threat == "clean":
         say("[+] Not listed in the OpenPhish phishing database.", G)
     else:
         say("[-] Listed as a %s threat in the OpenPhish database!" % threat, R)
         notes.append("This link is listed in a public phishing database.")
+        score -= 40
+    threat2 = urlhaus_check(full_url)
+    if threat2 == "no_key":
+        say("[i] URLhaus check skipped — needs a free Auth-Key (see Learn, option 4).", C)
+    elif threat2 is None:
+        say("[?] URLhaus database could not be checked.", Y)
+    elif threat2 == "clean":
+        say("[+] Not listed in the URLhaus malware URL database.", G)
+    else:
+        say("[-] Listed as a %s threat in the URLhaus database!" % threat2, R)
+        notes.append("This link is listed in the URLhaus malware database.")
         score -= 40
 
     section("SSL certificate")
@@ -595,9 +789,14 @@ def check_site(raw, interactive=True):
     section("Page content")
     page = page_scan(full_url)
     if page.get("redirected_other"):
-        say("[-] This link REDIRECTS to a completely different website: %s" % page["final_url"], R)
-        notes.append("A link that sends you to another website is a classic phishing trick.")
-        score -= 30
+        final_apex = apex_domain(clean_domain(page["final_url"])[0])
+        official_apexes = set(KNOWN_BRANDS.values()) | OFFICIAL_EXTRA
+        if final_apex in official_apexes:
+            say("[i] Redirects to the official site: %s" % page["final_url"], C)
+        else:
+            say("[-] This link REDIRECTS to a completely different website: %s" % page["final_url"], R)
+            notes.append("A link that sends you to another website is a classic phishing trick.")
+            score -= 30
     elif len(page.get("chain", [])) > 1:
         say("[i] Redirects within the same website (%d hops)." % (len(page["chain"]) - 1), C)
     if page.get("error"):
@@ -617,6 +816,10 @@ def check_site(raw, interactive=True):
             score -= 10
         else:
             say("[+] No common phishing phrases found on the page.", G)
+        if page.get("wallet_trap"):
+            say("[-] This page asks you to connect a wallet or enter a seed phrase — a classic crypto drainer trap!", R)
+            notes.append("Never enter a seed phrase on a website — no real wallet asks for it.")
+            score -= 20
         say("[i] External links on page: %d" % page["ext_links"], C)
         if page["tech"]:
             say("[i] Technology: " + "; ".join(page["tech"]), C)
@@ -644,7 +847,11 @@ def check_site(raw, interactive=True):
         except (EOFError, KeyboardInterrupt):
             ans = "n"
         if ans in ("y", "yes"):
-            fname = "veritron_report_%s.txt" % re.sub(r"[^A-Za-z0-9._-]", "_", domain)
+            os.makedirs("reports", exist_ok=True)
+            today = datetime.now().strftime("%Y-%m-%d")
+            fname = os.path.join(
+                "reports", "veritron_report_%s_%s.txt" % (
+                    re.sub(r"[^A-Za-z0-9._-]", "_", domain), today))
             with open(fname, "w", encoding="utf-8") as f:
                 f.write("\n".join(REPORT) + "\n")
             say("Report saved: " + fname, G)
@@ -705,7 +912,9 @@ def do_bulk():
     for link, score in results:
         label = "SAFE" if (score or 0) >= 80 else ("SUSPICIOUS" if (score or 0) >= 50 else "DANGEROUS")
         all_lines.append("  [%s] %s — %s" % (score if score is not None else "?", link, label))
-    fname = "veritron_bulk_report.txt"
+    os.makedirs("reports", exist_ok=True)
+    fname = os.path.join(
+        "reports", "veritron_bulk_report_%s.txt" % datetime.now().strftime("%Y-%m-%d"))
     with open(fname, "w", encoding="utf-8") as f:
         f.write("\n".join(all_lines) + "\n")
     say()
@@ -717,6 +926,43 @@ def do_bulk():
     say("Full report saved: " + fname, G)
 
 
+def view_reports():
+    folder = "reports"
+    if not os.path.isdir(folder):
+        say("No saved reports yet — check a link first (option 1 or 3).", Y)
+        return
+    files = sorted(
+        [f for f in os.listdir(folder) if f.endswith(".txt")],
+        reverse=True)
+    if not files:
+        say("No saved reports yet — check a link first (option 1 or 3).", Y)
+        return
+    say()
+    say("Saved reports:", B)
+    for i, f in enumerate(files, 1):
+        say("  %d. %s" % (i, f), C)
+    say("  0. Back", C)
+    try:
+        choice = input("\nEnter a number to view it (0 to go back): ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+    if choice == "0" or not choice.isdigit():
+        return
+    idx = int(choice)
+    if idx < 1 or idx > len(files):
+        say("Invalid number.", R)
+        return
+    path = os.path.join(folder, files[idx - 1])
+    say()
+    say("--- " + files[idx - 1] + " ---", B)
+    try:
+        with open(path, encoding="utf-8") as f:
+            print(f.read())
+    except Exception:
+        say("Could not open that file.", R)
+
+
 def learn_section():
     say()
     say("--- Learn: how to spot a fake site ---", B)
@@ -724,11 +970,12 @@ def learn_section():
     say("1. Domain age: real organizations have sites that are")
     say("   years old. A domain only a few days old means caution.")
     say()
-    say("2. Check the spelling closely: bkash.com vs")
-    say("   bkash-offer.com or bkaash.com — a small change")
-    say("   means it is a copy.")
+    say("2. Check the spelling closely: paypal.com vs")
+    say("   paypal-secure.com or paypa1.com — a small change")
+    say("   means it is a copy. The same goes for amazon.com,")
+    say("   google.com and netflix.com.")
     say()
-    say("3. Greed and fear: 'You won 5000 taka', 'Your account")
+    say("3. Greed and fear: 'You won $1000', 'Your account")
     say("   will be closed' — scaring you or tempting you into")
     say("   clicking is the main phishing trick.")
     say()
@@ -740,6 +987,16 @@ def learn_section():
     say()
     say("6. Never share OTPs or passwords: no real organization")
     say("   asks for your OTP over phone or message.")
+    say()
+    say("7. Never enter a crypto seed phrase on a website:")
+    say("   no real wallet ever asks for it — any page that")
+    say("   does is trying to drain your wallet.")
+    say()
+    say("8. Second threat database (URLhaus): since Oct 2026")
+    say("   it needs a free Auth-Key — get one at auth.abuse.ch")
+    say("   and save it in a file named urlhaus_key.txt next")
+    say("   to veritron.py. Without the key, the OpenPhish")
+    say("   check still works.")
 
 
 def main():
@@ -751,6 +1008,7 @@ def main():
         say("  " + C + "2." + D + " Expand a short link")
         say("  " + C + "3." + D + " Check many links from a file")
         say("  " + C + "4." + D + " Learn: how to spot a fake site")
+        say("  " + C + "5." + D + " View saved reports")
         say("  " + C + "0." + D + " Exit")
         try:
             choice = input("\nEnter a number: ").strip()
@@ -774,11 +1032,14 @@ def main():
         elif choice == "4":
             learn_section()
             pause()
+        elif choice == "5":
+            view_reports()
+            pause()
         elif choice == "0":
             print("\n" + C + "Goodbye! Check a suspicious link before clicking it." + D)
             break
         else:
-            print(R + "Enter a valid number (0-4)." + D)
+            print(R + "Enter a valid number (0-5)." + D)
 
 
 if __name__ == "__main__":
